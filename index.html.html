@@ -1,0 +1,2085 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MPI Berpikir Komputasional: Struktur Data | SMA N 2 Kotabumi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter & Fira Code -->
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        },
+                        secondary: {
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Animasi Kustom */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans selection:bg-blue-200 selection:text-blue-900">
+
+    <!-- Notifikasi Toast / Modal Pengganti Alert -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Modal Pengaturan Google Spreadsheet (Apps Script Webhook) -->
+    <div id="sheet-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 animate-pop border border-slate-200">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-file-excel text-emerald-600"></i> Integrasi Google Spreadsheet
+                </h3>
+                <button onclick="toggleSheetModal(false)" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <p class="text-sm text-slate-600 mb-3 leading-relaxed">
+                Hasil evaluasi dikirim ke Google Sheets terpusat setelah URL Web App dipasang oleh guru pada konfigurasi file MPI.
+            </p>
+            <p class="text-sm text-slate-600 mb-3 leading-relaxed">
+                Untuk menghubungkan spreadsheet, guru perlu menempelkan URL Web App pada variabel <strong>window.GOOGLE_SHEETS_WEB_APP_URL</strong> di bagian script integrasi cloud, lalu menerbitkan ulang MPI.
+            </p>
+            <div class="mb-4">
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">URL Google Apps Script (Opsional)</label>
+                <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            </div>
+            <details class="mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs text-slate-600">
+                <summary class="font-semibold cursor-pointer text-blue-600">Lihat Kode Google Apps Script (Klik di sini)</summary>
+                <pre class="mt-2 p-2 bg-slate-800 text-emerald-400 rounded-lg overflow-x-auto font-mono text-[11px]">function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = JSON.parse(e.postData.contents);
+  sheet.appendRow([new Date(), data.nama, data.kelas, data.skor, data.predikat]);
+  return ContentService.createTextOutput("Sukses").setMimeType(ContentService.MimeType.TEXT);
+}</pre>
+            </details>
+            <div class="flex justify-end gap-2">
+                <button onclick="toggleSheetModal(false)" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Tutup</button>
+                <button onclick="toggleSheetModal(false)" class="px-4 py-2 rounded-xl text-sm font-medium bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm">Mengerti</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header / Navigasi Utama -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo & Judul -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('home')">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md">
+                        <i class="fa-solid fa-diagram-project text-lg"></i>
+                    </div>
+                    <div>
+                        <span class="font-extrabold text-slate-900 text-base sm:text-lg tracking-tight block leading-none">MPI INFORMATIKA</span>
+                        <span class="text-[11px] font-medium text-blue-600 tracking-wide">Struktur Data • Kelas X SMA</span>
+                    </div>
+                </div>
+
+                <!-- Navigasi Desktop -->
+                <nav class="hidden md:flex items-center space-x-1">
+                    <button onclick="navigateTo('home')" data-nav="home" class="nav-btn px-3 py-2 rounded-xl text-sm font-semibold transition-all bg-blue-50 text-blue-700">
+                        <i class="fa-solid fa-house mr-1.5"></i>Beranda
+                    </button>
+                    <button onclick="navigateTo('tujuan')" data-nav="tujuan" class="nav-btn px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all">
+                        <i class="fa-solid fa-bullseye mr-1.5"></i>Tujuan
+                    </button>
+                    <button onclick="navigateTo('materi')" data-nav="materi" class="nav-btn px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all">
+                        <i class="fa-solid fa-book-open mr-1.5"></i>Materi
+                    </button>
+                    <button onclick="navigateTo('lab')" data-nav="lab" class="nav-btn px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all">
+                        <i class="fa-solid fa-flask mr-1.5"></i>Lab Maya
+                    </button>
+                    <button onclick="navigateTo('kuis')" data-nav="kuis" class="nav-btn px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all">
+                        <i class="fa-solid fa-pen-to-square mr-1.5"></i>Latihan Soal
+                    </button>
+                    <button onclick="navigateTo('leaderboard')" data-nav="leaderboard" class="nav-btn px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all">
+                        <i class="fa-solid fa-trophy mr-1.5 text-amber-500"></i>Leaderboard
+                    </button>
+                    <button onclick="navigateTo('pengembang')" data-nav="pengembang" class="nav-btn px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all">
+                        <i class="fa-solid fa-user-tie mr-1.5"></i>Pengembang
+                    </button>
+                </nav>
+
+                <!-- Tombol Menu Mobile -->
+                <div class="md:hidden flex items-center">
+                    <button onclick="toggleMobileMenu()" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 focus:outline-none">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menu Navigasi Mobile -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-slate-100 px-4 pt-2 pb-4 space-y-1 shadow-lg">
+            <button onclick="navigateTo('home'); toggleMobileMenu()" data-nav="home" class="nav-btn-mob w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold bg-blue-50 text-blue-700 block">
+                <i class="fa-solid fa-house w-6"></i> Beranda
+            </button>
+            <button onclick="navigateTo('tujuan'); toggleMobileMenu()" data-nav="tujuan" class="nav-btn-mob w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 block">
+                <i class="fa-solid fa-bullseye w-6"></i> Tujuan Pembelajaran
+            </button>
+            <button onclick="navigateTo('materi'); toggleMobileMenu()" data-nav="materi" class="nav-btn-mob w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 block">
+                <i class="fa-solid fa-book-open w-6"></i> Materi Struktur Data
+            </button>
+            <button onclick="navigateTo('lab'); toggleMobileMenu()" data-nav="lab" class="nav-btn-mob w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 block">
+                <i class="fa-solid fa-flask w-6"></i> Lab Maya Interaktif
+            </button>
+            <button onclick="navigateTo('kuis'); toggleMobileMenu()" data-nav="kuis" class="nav-btn-mob w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 block">
+                <i class="fa-solid fa-pen-to-square w-6"></i> Latihan 10 Soal
+            </button>
+            <button onclick="navigateTo('leaderboard'); toggleMobileMenu()" data-nav="leaderboard" class="nav-btn-mob w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 block">
+                <i class="fa-solid fa-trophy w-6 text-amber-500"></i> Leaderboard & Rekap
+            </button>
+            <button onclick="navigateTo('pengembang'); toggleMobileMenu()" data-nav="pengembang" class="nav-btn-mob w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 block">
+                <i class="fa-solid fa-user-tie w-6"></i> Tim Pengembang
+            </button>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ========================================== -->
+        <!-- SECTION 1: HALAMAN UTAMA (BERANDA)         -->
+        <!-- ========================================== -->
+        <section id="sec-home" class="page-section animate-fade-in">
+            <div class="bg-gradient-to-br from-blue-700 via-indigo-700 to-slate-900 rounded-3xl p-6 sm:p-12 text-white shadow-xl relative overflow-hidden mb-8">
+                <!-- Dekorasi Background -->
+                <div class="absolute -right-16 -top-16 w-72 h-72 bg-blue-500/20 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -left-16 -bottom-16 w-72 h-72 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div class="lg:col-span-7 space-y-5">
+                        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs sm:text-sm font-medium text-blue-100">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            Informatika Kelas X SMA • Fase E
+                        </div>
+                        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+                            Berpikir Komputasional: <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-300 to-emerald-300">Struktur Data</span>
+                        </h1>
+                        <p class="text-blue-100 text-base sm:text-lg leading-relaxed max-w-2xl">
+                            Selamat datang di Media Pembelajaran Interaktif (MPI)! Mari pelajari bagaimana komputer menyimpan, mengatur, dan mengelola informasi secara efisien melalui <strong>Array, Stack, Queue, Graph, dan Tree</strong> dalam studi kasus nyata sehari-hari.
+                        </p>
+                        <div class="flex flex-wrap gap-3 pt-2">
+                            <button onclick="navigateTo('tujuan')" class="px-6 py-3.5 rounded-2xl bg-white text-blue-900 font-bold text-sm sm:text-base hover:bg-blue-50 transition-all shadow-lg flex items-center gap-2">
+                                Mulai Belajar <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                            <button onclick="navigateTo('lab')" class="px-6 py-3.5 rounded-2xl bg-blue-600/40 hover:bg-blue-600/60 border border-white/25 text-white font-semibold text-sm sm:text-base transition-all flex items-center gap-2">
+                                <i class="fa-solid fa-flask"></i> Coba Lab Maya
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Ilustrasi Visual Kartu Struktur Data -->
+                    <div class="lg:col-span-5">
+                        <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 shadow-2xl space-y-3">
+                            <div class="flex items-center justify-between text-xs text-blue-200 border-b border-white/10 pb-2">
+                                <span><i class="fa-solid fa-layer-group mr-1"></i> Peta Konsep Materi</span>
+                                <span class="font-mono">5 Struktur Utama</span>
+                            </div>
+                            <div class="grid grid-cols-1 gap-2.5">
+                                <div onclick="navigateTo('materi'); selectMateriTab('array')" class="cursor-pointer bg-white/10 hover:bg-white/20 p-3 rounded-xl flex items-center gap-3 transition-all">
+                                    <div class="w-9 h-9 rounded-lg bg-sky-500/30 flex items-center justify-center text-sky-300 font-bold"><i class="fa-solid fa-table-cells"></i></div>
+                                    <div>
+                                        <h4 class="font-bold text-sm">1. Array (Larik)</h4>
+                                        <p class="text-xs text-blue-200">Penyimpanan berindeks seperti loker sekolah</p>
+                                    </div>
+                                </div>
+                                <div onclick="navigateTo('materi'); selectMateriTab('stack')" class="cursor-pointer bg-white/10 hover:bg-white/20 p-3 rounded-xl flex items-center gap-3 transition-all">
+                                    <div class="w-9 h-9 rounded-lg bg-purple-500/30 flex items-center justify-center text-purple-300 font-bold"><i class="fa-solid fa-layer-group"></i></div>
+                                    <div>
+                                        <h4 class="font-bold text-sm">2. Stack (Tumpukan)</h4>
+                                        <p class="text-xs text-blue-200">Prinsip LIFO seperti tumpukan buku & fitur Undo</p>
+                                    </div>
+                                </div>
+                                <div onclick="navigateTo('materi'); selectMateriTab('queue')" class="cursor-pointer bg-white/10 hover:bg-white/20 p-3 rounded-xl flex items-center gap-3 transition-all">
+                                    <div class="w-9 h-9 rounded-lg bg-emerald-500/30 flex items-center justify-center text-emerald-300 font-bold"><i class="fa-solid fa-people-line"></i></div>
+                                    <div>
+                                        <h4 class="font-bold text-sm">3. Queue (Antrean)</h4>
+                                        <p class="text-xs text-blue-200">Prinsip FIFO seperti antrean kasir kantin</p>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <div onclick="navigateTo('materi'); selectMateriTab('graph')" class="cursor-pointer bg-white/10 hover:bg-white/20 p-3 rounded-xl flex items-center gap-2.5 transition-all">
+                                        <div class="w-8 h-8 rounded-lg bg-amber-500/30 flex items-center justify-center text-amber-300"><i class="fa-solid fa-share-nodes"></i></div>
+                                        <div>
+                                            <h4 class="font-bold text-xs sm:text-sm">4. Graph</h4>
+                                            <p class="text-[11px] text-blue-200">Jaringan & Rute Peta</p>
+                                        </div>
+                                    </div>
+                                    <div onclick="navigateTo('materi'); selectMateriTab('tree')" class="cursor-pointer bg-white/10 hover:bg-white/20 p-3 rounded-xl flex items-center gap-2.5 transition-all">
+                                        <div class="w-8 h-8 rounded-lg bg-rose-500/30 flex items-center justify-center text-rose-300"><i class="fa-solid fa-sitemap"></i></div>
+                                        <div>
+                                            <h4 class="font-bold text-xs sm:text-sm">5. Tree</h4>
+                                            <p class="text-[11px] text-blue-200">Hierarki & Folder</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fitur Unggulan MPI -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
+                <div onclick="navigateTo('tujuan')" class="cursor-pointer bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-300 transition-all">
+                    <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center text-xl mb-4">
+                        <i class="fa-solid fa-bullseye"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 mb-1">Tujuan Terukur</h3>
+                    <p class="text-sm text-slate-600">Capaian pembelajaran Kurikulum Merdeka yang jelas dan kontekstual.</p>
+                </div>
+                <div onclick="navigateTo('materi')" class="cursor-pointer bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-indigo-300 transition-all">
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-xl mb-4">
+                        <i class="fa-solid fa-book-open-reader"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 mb-1">Teori & Studi Kasus</h3>
+                    <p class="text-sm text-slate-600">Penjelasan visual dilengkapi studi kasus kehidupan siswa SMA.</p>
+                </div>
+                <div onclick="navigateTo('lab')" class="cursor-pointer bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-emerald-300 transition-all">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl mb-4">
+                        <i class="fa-solid fa-flask-vial"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 mb-1">Lab Maya Interaktif</h3>
+                    <p class="text-sm text-slate-600">Praktik langsung Push/Pop, Enqueue/Dequeue, Array, Graph & Tree.</p>
+                </div>
+                <div onclick="navigateTo('kuis')" class="cursor-pointer bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:bg-amber-50/30 hover:shadow-md hover:border-amber-300 transition-all">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl mb-4">
+                        <i class="fa-solid fa-ranking-star"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 mb-1">Evaluasi & Leaderboard</h3>
+                    <p class="text-sm text-slate-600">10 soal variatif dengan feedback instan dan rekap nilai otomatis.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- SECTION 2: TUJUAN PEMBELAJARAN             -->
+        <!-- ========================================== -->
+        <section id="sec-tujuan" class="page-section hidden animate-fade-in">
+            <div class="max-w-4xl mx-auto">
+                <div class="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-sm">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-wider mb-3">
+                        <i class="fa-solid fa-compass"></i> Panduan Belajar
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-4">Tujuan Pembelajaran</h2>
+                    <p class="text-slate-600 text-base leading-relaxed mb-6">
+                        Pada elemen <strong>Berpikir Komputasional</strong> mata pelajaran Informatika Kelas X SMA, pembelajaran ini dirancang agar murid mampu memahami konsep struktur data melalui teori dan mampu mengaplikasikannya dalam studi kasus yang kontekstual.
+                    </p>
+
+                    <div class="space-y-4 mb-8">
+                        <div class="flex items-start gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                            <div class="w-8 h-8 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center shrink-0 mt-0.5">1</div>
+                            <div>
+                                <h4 class="font-bold text-slate-900">Memahami Konsep Dasar Struktur Data</h4>
+                                <p class="text-sm text-slate-600 mt-1">Murid mampu menjelaskan definisi, karakteristik, serta perbedaan mendasar antara struktur data linear (<em>Array, Stack, Queue</em>) dan non-linear (<em>Graph, Tree</em>).</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                            <div class="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0 mt-0.5">2</div>
+                            <div>
+                                <h4 class="font-bold text-slate-900">Mensimulasikan Operasi Struktur Data</h4>
+                                <p class="text-sm text-slate-600 mt-1">Murid mampu mempraktikkan mekanisme akses indeks pada Array, prinsip <strong>LIFO</strong> (<em>Last-In First-Out</em>) pada Stack, prinsip <strong>FIFO</strong> (<em>First-In First-Out</em>) pada Queue, serta penelusuran simpul pada Graph dan Tree melalui Lab Maya.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                            <div class="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0 mt-0.5">3</div>
+                            <div>
+                                <h4 class="font-bold text-slate-900">Mengaplikasikan dalam Studi Kasus Kontekstual</h4>
+                                <p class="text-sm text-slate-600 mt-1">Murid mampu memilih struktur data yang paling tepat dan efisien untuk memecahkan permasalahan nyata di lingkungan sekolah maupun kehidupan sehari-hari.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid fa-lightbulb text-2xl text-amber-500"></i>
+                            <p class="text-sm text-amber-900 font-medium">Sudah siap memahami kelima struktur data tersebut? Mari lanjut ke bagian materi!</p>
+                        </div>
+                        <button onclick="navigateTo('materi')" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition-all shrink-0">
+                            Buka Materi <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- SECTION 3: MATERI STRUKTUR DATA            -->
+        <!-- ========================================== -->
+        <section id="sec-materi" class="page-section hidden animate-fade-in">
+            <div class="mb-6">
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Materi: Mengenal Struktur Data</h2>
+                <p class="text-slate-600 text-sm sm:text-base mt-1">Pilih tab di bawah ini untuk mempelajari teori, ilustrasi, dan studi kasus kontekstual masing-masing struktur data.</p>
+            </div>
+
+            <!-- Tab Navigasi Materi -->
+            <div class="flex overflow-x-auto gap-2 pb-3 mb-6 no-scrollbar">
+                <button onclick="selectMateriTab('array')" id="tab-mat-array" class="mat-tab px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap bg-blue-600 text-white shadow-sm transition-all">
+                    <i class="fa-solid fa-table-cells mr-1.5"></i> 1. Array
+                </button>
+                <button onclick="selectMateriTab('stack')" id="tab-mat-stack" class="mat-tab px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-all">
+                    <i class="fa-solid fa-layer-group mr-1.5"></i> 2. Stack
+                </button>
+                <button onclick="selectMateriTab('queue')" id="tab-mat-queue" class="mat-tab px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-all">
+                    <i class="fa-solid fa-people-line mr-1.5"></i> 3. Queue
+                </button>
+                <button onclick="selectMateriTab('graph')" id="tab-mat-graph" class="mat-tab px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-all">
+                    <i class="fa-solid fa-share-nodes mr-1.5"></i> 4. Graph
+                </button>
+                <button onclick="selectMateriTab('tree')" id="tab-mat-tree" class="mat-tab px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-all">
+                    <i class="fa-solid fa-sitemap mr-1.5"></i> 5. Tree
+                </button>
+            </div>
+
+            <!-- Konten Materi Dinamis -->
+            <div id="materi-content-container" class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+                <!-- Diisi melalui JavaScript -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- SECTION 4: LAB MAYA (SIMULASI INTERAKTIF)  -->
+        <!-- ========================================== -->
+        <section id="sec-lab" class="page-section hidden animate-fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div>
+                    <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold uppercase">Eksperimen Virtual</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Lab Maya Struktur Data</h2>
+                    <p class="text-slate-600 text-sm">Uji coba langsung cara kerja setiap struktur data secara visual dan interaktif!</p>
+                </div>
+                <button onclick="navigateTo('kuis')" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm self-start sm:self-auto">
+                    Lanjut Latihan Soal <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+
+            <!-- Pilihan Lab -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-6">
+                <button onclick="switchLab('array')" id="btn-lab-array" class="lab-selector py-3 px-4 rounded-2xl font-bold text-sm bg-blue-600 text-white shadow-sm transition-all text-center">
+                    <i class="fa-solid fa-table-cells block text-lg mb-1"></i> Lab Array
+                </button>
+                <button onclick="switchLab('stack')" id="btn-lab-stack" class="lab-selector py-3 px-4 rounded-2xl font-bold text-sm bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition-all text-center">
+                    <i class="fa-solid fa-layer-group block text-lg mb-1"></i> Lab Stack
+                </button>
+                <button onclick="switchLab('queue')" id="btn-lab-queue" class="lab-selector py-3 px-4 rounded-2xl font-bold text-sm bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition-all text-center">
+                    <i class="fa-solid fa-people-line block text-lg mb-1"></i> Lab Queue
+                </button>
+                <button onclick="switchLab('graph')" id="btn-lab-graph" class="lab-selector py-3 px-4 rounded-2xl font-bold text-sm bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition-all text-center">
+                    <i class="fa-solid fa-share-nodes block text-lg mb-1"></i> Lab Graph
+                </button>
+                <button onclick="switchLab('tree')" id="btn-lab-tree" class="lab-selector py-3 px-4 rounded-2xl font-bold text-sm bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition-all text-center col-span-2 sm:col-span-1">
+                    <i class="fa-solid fa-sitemap block text-lg mb-1"></i> Lab Tree
+                </button>
+            </div>
+
+            <!-- Workspace Lab Maya -->
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+                
+                <!-- 1. LAB ARRAY -->
+                <div id="lab-view-array" class="lab-view">
+                    <div class="border-b pb-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">Simulasi Array: Loker Nilai Siswa (Indeks 0 - 5)</h3>
+                            <p class="text-xs text-slate-500">Array menyimpan data dengan tipe sama pada indeks yang berurutan (dimulai dari 0).</p>
+                        </div>
+                        <span class="font-mono text-xs bg-slate-100 px-3 py-1.5 rounded-lg text-slate-700">Panjang Array: 6</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Indeks (0 - 5)</label>
+                            <select id="arr-index-input" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="0">Indeks [0]</option>
+                                <option value="1">Indeks [1]</option>
+                                <option value="2">Indeks [2]</option>
+                                <option value="3">Indeks [3]</option>
+                                <option value="4">Indeks [4]</option>
+                                <option value="5">Indeks [5]</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Nilai Data (Contoh: 90)</label>
+                            <input type="text" id="arr-val-input" maxlength="6" placeholder="Masukkan nilai..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div class="flex items-end gap-2">
+                            <button onclick="updateArrayLab()" class="flex-1 py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm transition-all">
+                                <i class="fa-solid fa-pen mr-1"></i> Isi / Ubah
+                            </button>
+                            <button onclick="accessArrayLab()" class="flex-1 py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition-all">
+                                <i class="fa-solid fa-magnifying-glass mr-1"></i> Akses
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Visualisasi Kotak Array -->
+                    <div class="overflow-x-auto pb-4">
+                        <div id="array-visual-container" class="flex justify-start sm:justify-center gap-3 min-w-max px-2">
+                            <!-- Diisi JS -->
+                        </div>
+                    </div>
+                    <div id="array-log" class="mt-4 p-3 rounded-xl bg-blue-50 text-blue-800 text-sm font-mono text-center">
+                        Siap! Pilih indeks dan masukkan nilai untuk melihat cara kerja pengalamatan memori Array.
+                    </div>
+                </div>
+
+                <!-- 2. LAB STACK -->
+                <div id="lab-view-stack" class="lab-view hidden">
+                    <div class="border-b pb-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">Simulasi Stack: Fitur Undo / Riwayat Halaman (LIFO)</h3>
+                            <p class="text-xs text-slate-500">Last-In, First-Out: Elemen yang terakhir masuk (PUSH) akan pertama kali keluar (POP).</p>
+                        </div>
+                        <span class="font-mono text-xs bg-purple-100 text-purple-800 px-3 py-1.5 rounded-lg font-bold">Kapasitas Maks: 5</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                        <div class="lg:col-span-5 space-y-4 bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Aksi / Halaman Baru</label>
+                                <input type="text" id="stack-input" maxlength="18" placeholder="Misal: Ketik Paragraf 1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="pushStack()" class="py-2.5 px-4 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-sm transition-all">
+                                    <i class="fa-solid fa-arrow-down mr-1"></i> PUSH (Tambah)
+                                </button>
+                                <button onclick="popStack()" class="py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-sm transition-all">
+                                    <i class="fa-solid fa-arrow-up mr-1"></i> POP (Undo/Hapus)
+                                </button>
+                            </div>
+                            <button onclick="peekStack()" class="w-full py-2 px-4 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold rounded-xl text-xs transition-all">
+                                <i class="fa-solid fa-eye mr-1"></i> PEEK (Lihat Data Teratas / TOP)
+                            </button>
+                            <div id="stack-log" class="p-3 rounded-xl bg-purple-50 border border-purple-200 text-purple-900 text-xs font-mono">
+                                Status: Stack siap digunakan.
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-7 flex flex-col items-center justify-center">
+                            <div class="text-xs font-bold text-slate-400 uppercase mb-2 tracking-wider">Wadah Tumpukan (Terbuka di Atas)</div>
+                            <div id="stack-visual-container" class="w-64 sm:w-72 min-h-[260px] border-x-4 border-b-4 border-slate-400 rounded-b-2xl p-3 flex flex-col-reverse justify-start gap-2 bg-slate-50/70 relative">
+                                <!-- Diisi JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. LAB QUEUE -->
+                <div id="lab-view-queue" class="lab-view hidden">
+                    <div class="border-b pb-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">Simulasi Queue: Antrean Loket Kantin SMA (FIFO)</h3>
+                            <p class="text-xs text-slate-500">First-In, First-Out: Siswa yang datang lebih awal (ENQUEUE) dilayani lebih dulu (DEQUEUE).</p>
+                        </div>
+                        <span class="font-mono text-xs bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-lg font-bold">Kapasitas Antrean: 6</span>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3 mb-6 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                        <input type="text" id="queue-input" maxlength="12" placeholder="Nama Siswa (Misal: Budi)" class="flex-grow px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                        <button onclick="enqueueLab()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition-all">
+                            <i class="fa-solid fa-user-plus mr-1"></i> ENQUEUE (Masuk Belakang)
+                        </button>
+                        <button onclick="dequeueLab()" class="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-sm transition-all">
+                            <i class="fa-solid fa-user-check mr-1"></i> DEQUEUE (Layani Depan)
+                        </button>
+                    </div>
+
+                    <!-- Visualisasi Antrean -->
+                    <div class="relative bg-slate-100 rounded-2xl p-5 border border-slate-200 overflow-x-auto">
+                        <div class="flex justify-between text-xs font-bold uppercase tracking-wider mb-3 px-2">
+                            <span class="text-amber-700"><i class="fa-solid fa-store mr-1"></i> FRONT (Kasir / Keluar)</span>
+                            <span class="text-emerald-700">REAR (Pintu Masuk) <i class="fa-solid fa-door-open ml-1"></i></span>
+                        </div>
+                        <div id="queue-visual-container" class="flex items-center gap-3 min-h-[90px] px-2">
+                            <!-- Diisi JS -->
+                        </div>
+                    </div>
+                    <div id="queue-log" class="mt-4 p-3 rounded-xl bg-emerald-50 text-emerald-900 text-sm font-mono text-center">
+                        Antrean siap! Tambahkan siswa atau layani siswa paling depan.
+                    </div>
+                </div>
+
+                <!-- 4. LAB GRAPH -->
+                <div id="lab-view-graph" class="lab-view hidden">
+                    <div class="border-b pb-4 mb-5">
+                        <h3 class="text-lg font-bold text-slate-900">Simulasi Graph: Peta Rute Angkutan Kota Kotabumi</h3>
+                        <p class="text-xs text-slate-500">Klik 2 lokasi (Vertex/Simpul) pada peta untuk mencari jalur terpendek dan total jarak (Edge berbobot).</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                        <div class="lg:col-span-8 bg-slate-900 rounded-2xl p-4 relative overflow-hidden">
+                            <svg id="graph-svg" viewBox="0 0 600 320" class="w-full h-auto select-none">
+                                <!-- Edges (Jalur & Jarak) -->
+                                <line x1="90" y1="160" x2="240" y2="70" stroke="#475569" stroke-width="4" id="edge-A-B" />
+                                <text x="150" y="100" fill="#94a3b8" font-size="12" font-weight="bold">3 km</text>
+
+                                <line x1="90" y1="160" x2="240" y2="250" stroke="#475569" stroke-width="4" id="edge-A-C" />
+                                <text x="150" y="225" fill="#94a3b8" font-size="12" font-weight="bold">2 km</text>
+
+                                <line x1="240" y1="70" x2="400" y2="70" stroke="#475569" stroke-width="4" id="edge-B-D" />
+                                <text x="310" y="58" fill="#94a3b8" font-size="12" font-weight="bold">4 km</text>
+
+                                <line x1="240" y1="250" x2="400" y2="250" stroke="#475569" stroke-width="4" id="edge-C-E" />
+                                <text x="310" y="270" fill="#94a3b8" font-size="12" font-weight="bold">5 km</text>
+
+                                <line x1="240" y1="70" x2="240" y2="250" stroke="#475569" stroke-width="4" id="edge-B-C" />
+                                <text x="250" y="165" fill="#94a3b8" font-size="12" font-weight="bold">1 km</text>
+
+                                <line x1="400" y1="70" x2="510" y2="160" stroke="#475569" stroke-width="4" id="edge-D-F" />
+                                <text x="465" y="105" fill="#94a3b8" font-size="12" font-weight="bold">2 km</text>
+
+                                <line x1="400" y1="250" x2="510" y2="160" stroke="#475569" stroke-width="4" id="edge-E-F" />
+                                <text x="465" y="225" fill="#94a3b8" font-size="12" font-weight="bold">3 km</text>
+
+                                <!-- Vertices (Simpul) -->
+                                <g class="cursor-pointer" onclick="selectGraphNode('A')">
+                                    <circle id="node-A" cx="90" cy="160" r="24" fill="#2563eb" stroke="#fff" stroke-width="3" />
+                                    <text x="90" y="165" text-anchor="middle" fill="#fff" font-weight="bold" font-size="14">A</text>
+                                    <text x="90" y="200" text-anchor="middle" fill="#e2e8f0" font-size="11">SMAN 2</text>
+                                </g>
+                                <g class="cursor-pointer" onclick="selectGraphNode('B')">
+                                    <circle id="node-B" cx="240" cy="70" r="24" fill="#2563eb" stroke="#fff" stroke-width="3" />
+                                    <text x="240" y="75" text-anchor="middle" fill="#fff" font-weight="bold" font-size="14">B</text>
+                                    <text x="240" y="35" text-anchor="middle" fill="#e2e8f0" font-size="11">Pasar Dekon</text>
+                                </g>
+                                <g class="cursor-pointer" onclick="selectGraphNode('C')">
+                                    <circle id="node-C" cx="240" cy="250" r="24" fill="#2563eb" stroke="#fff" stroke-width="3" />
+                                    <text x="240" y="255" text-anchor="middle" fill="#fff" font-weight="bold" font-size="14">C</text>
+                                    <text x="240" y="290" text-anchor="middle" fill="#e2e8f0" font-size="11">Tugu Payan</text>
+                                </g>
+                                <g class="cursor-pointer" onclick="selectGraphNode('D')">
+                                    <circle id="node-D" cx="400" cy="70" r="24" fill="#2563eb" stroke="#fff" stroke-width="3" />
+                                    <text x="400" y="75" text-anchor="middle" fill="#fff" font-weight="bold" font-size="14">D</text>
+                                    <text x="400" y="35" text-anchor="middle" fill="#e2e8f0" font-size="11">Stasiun</text>
+                                </g>
+                                <g class="cursor-pointer" onclick="selectGraphNode('E')">
+                                    <circle id="node-E" cx="400" cy="250" r="24" fill="#2563eb" stroke="#fff" stroke-width="3" />
+                                    <text x="400" y="255" text-anchor="middle" fill="#fff" font-weight="bold" font-size="14">E</text>
+                                    <text x="400" y="290" text-anchor="middle" fill="#e2e8f0" font-size="11">Stadion</text>
+                                </g>
+                                <g class="cursor-pointer" onclick="selectGraphNode('F')">
+                                    <circle id="node-F" cx="510" cy="160" r="24" fill="#2563eb" stroke="#fff" stroke-width="3" />
+                                    <text x="510" y="165" text-anchor="middle" fill="#fff" font-weight="bold" font-size="14">F</text>
+                                    <text x="510" y="200" text-anchor="middle" fill="#e2e8f0" font-size="11">Perpusda</text>
+                                </g>
+                            </svg>
+                        </div>
+
+                        <div class="lg:col-span-4 space-y-4 bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                            <h4 class="font-bold text-slate-800 text-sm">Panel Navigasi Graph</h4>
+                            <p class="text-xs text-slate-600">Klik satu simpul sebagai <strong>Titik Awal</strong>, lalu klik simpul lain sebagai <strong>Tujuan</strong>.</p>
+                            <div class="p-3 bg-white rounded-xl border border-slate-200 space-y-1 text-xs">
+                                <div>Titik Awal: <strong id="graph-start-label" class="text-blue-600">Belum dipilih</strong></div>
+                                <div>Titik Tujuan: <strong id="graph-end-label" class="text-emerald-600">Belum dipilih</strong></div>
+                            </div>
+                            <div id="graph-result" class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed">
+                                Silakan klik simpul pada peta di samping untuk menghitung rute terpendek!
+                            </div>
+                            <button onclick="resetGraphLab()" class="w-full py-2 px-4 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-xl text-xs">
+                                <i class="fa-solid fa-rotate-right mr-1"></i> Reset Peta
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. LAB TREE -->
+                <div id="lab-view-tree" class="lab-view hidden">
+                    <div class="border-b pb-4 mb-5">
+                        <h3 class="text-lg font-bold text-slate-900">Simulasi Tree: Struktur Folder Komputer & Silsilah</h3>
+                        <p class="text-xs text-slate-500">Klik simpul pada pohon di bawah untuk mengidentifikasi peran <strong>Root (Akar), Parent (Induk), Child (Anak), dan Leaf (Daun)</strong>.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                        <div class="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                            <svg viewBox="0 0 500 280" class="w-full h-auto select-none">
+                                <!-- Garis Hierarki -->
+                                <line x1="250" y1="45" x2="140" y2="125" stroke="#94a3b8" stroke-width="3" />
+                                <line x1="250" y1="45" x2="360" y2="125" stroke="#94a3b8" stroke-width="3" />
+                                <line x1="140" y1="125" x2="80" y2="215" stroke="#94a3b8" stroke-width="3" />
+                                <line x1="140" y1="125" x2="200" y2="215" stroke="#94a3b8" stroke-width="3" />
+                                <line x1="360" y1="125" x2="360" y2="215" stroke="#94a3b8" stroke-width="3" />
+
+                                <!-- Root -->
+                                <g class="cursor-pointer" onclick="inspectTreeNode('Data_D')">
+                                    <rect x="195" y="20" width="110" height="42" rx="12" fill="#e11d48" />
+                                    <text x="250" y="46" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">Data (D:)</text>
+                                </g>
+                                <!-- Level 1 -->
+                                <g class="cursor-pointer" onclick="inspectTreeNode('Sekolah')">
+                                    <rect x="85" y="105" width="110" height="42" rx="12" fill="#2563eb" />
+                                    <text x="140" y="131" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">Sekolah</text>
+                                </g>
+                                <g class="cursor-pointer" onclick="inspectTreeNode('Pribadi')">
+                                    <rect x="305" y="105" width="110" height="42" rx="12" fill="#2563eb" />
+                                    <text x="360" y="131" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">Pribadi</text>
+                                </g>
+                                <!-- Level 2 (Leaves) -->
+                                <g class="cursor-pointer" onclick="inspectTreeNode('Informatika')">
+                                    <rect x="25" y="195" width="110" height="42" rx="12" fill="#059669" />
+                                    <text x="80" y="221" text-anchor="middle" fill="#fff" font-weight="bold" font-size="12">Informatika</text>
+                                </g>
+                                <g class="cursor-pointer" onclick="inspectTreeNode('Matematika')">
+                                    <rect x="145" y="195" width="110" height="42" rx="12" fill="#059669" />
+                                    <text x="200" y="221" text-anchor="middle" fill="#fff" font-weight="bold" font-size="12">Matematika</text>
+                                </g>
+                                <g class="cursor-pointer" onclick="inspectTreeNode('Foto_Kelas')">
+                                    <rect x="305" y="195" width="110" height="42" rx="12" fill="#059669" />
+                                    <text x="360" y="221" text-anchor="middle" fill="#fff" font-weight="bold" font-size="12">Foto_Kelas</text>
+                                </g>
+                            </svg>
+                        </div>
+
+                        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-sm">
+                            <div class="inline-block px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">Inspektor Simpul Tree</div>
+                            <h4 id="tree-node-title" class="text-lg font-extrabold text-slate-900">Klik salah satu folder!</h4>
+                            <p id="tree-node-desc" class="text-sm text-slate-600 leading-relaxed">
+                                Pada struktur data Tree, setiap elemen memiliki hubungan hierarki satu arah dari atas (Root) ke bawah (Leaf) tanpa siklus melingkar.
+                            </p>
+                            <div id="tree-node-meta" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-700 hidden">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- SECTION 5: LATIHAN 10 SOAL VARIATIF        -->
+        <!-- ========================================== -->
+        <section id="sec-kuis" class="page-section hidden animate-fade-in">
+            <div class="max-w-4xl mx-auto">
+                
+                <!-- Layar Registrasi Identitas Siswa Sebelum Kuis -->
+                <div id="quiz-intro-card" class="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-sm">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-clipboard-question"></i>
+                        </div>
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Evaluasi Pembelajaran</span>
+                            <h2 class="text-2xl font-extrabold text-slate-900">Latihan Tantangan Struktur Data</h2>
+                        </div>
+                    </div>
+                    <p class="text-slate-600 text-sm sm:text-base mb-6 leading-relaxed">
+                        Uji pemahamanmu melalui <strong>10 soal interaktif</strong> dengan 5 tipe variasi soal (Pilihan Ganda, Pilihan Ganda Kompleks, Benar/Salah, Menjodohkan, dan Mengurutkan). Nilaimu akan langsung tercatat di <strong>Leaderboard</strong> dan terekap untuk guru.
+                    </p>
+
+                    <form onsubmit="startQuiz(event)" class="space-y-4 bg-slate-50 p-6 rounded-2xl border border-slate-200">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Nama Lengkap Siswa *</label>
+                                <input type="text" id="student-name" required placeholder="Contoh: Ahmad Rizki Pratama" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Kelas *</label>
+                                <select id="student-class" required class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white">
+                                    <option value="">-- Pilih Kelas --</option>
+                                    <option value="X.1">Kelas X.1</option>
+                                    <option value="X.2">Kelas X.2</option>
+                                    <option value="X.3">Kelas X.3</option>
+                                    <option value="X.4">Kelas X.4</option>
+                                    <option value="X.5">Kelas X.5</option>
+                                    <option value="X.6">Kelas X.6</option>
+                                    <option value="X.7">Kelas X.7</option>
+                                    <option value="X.8">Kelas X.8</option>
+                                    <option value="X.9">Kelas X.9</option>
+                                    <option value="X.10">Kelas X.10</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-base shadow-md transition-all flex items-center justify-center gap-2">
+                            Mulai Mengerjakan 10 Soal <i class="fa-solid fa-play"></i>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Layar Pengerjaan Soal -->
+                <div id="quiz-active-card" class="hidden bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+                    <!-- Header Progress -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 mb-6">
+                        <div class="flex items-center gap-2">
+                            <span id="q-number-badge" class="px-3 py-1 rounded-xl bg-blue-600 text-white font-bold text-sm">Soal 1 / 10</span>
+                            <span id="q-type-badge" class="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 font-semibold text-xs border border-indigo-200">Pilihan Ganda</span>
+                        </div>
+                        <div class="text-xs font-semibold text-slate-500">
+                            Peserta: <span id="display-student-info" class="text-slate-800 font-bold"></span>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden mb-6">
+                        <div id="quiz-progress-bar" class="bg-blue-600 h-full transition-all duration-300" style="width: 10%"></div>
+                    </div>
+
+                    <!-- Pertanyaan -->
+                    <div id="question-text" class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed mb-5">
+                        <!-- Diisi JS -->
+                    </div>
+
+                    <!-- Area Jawaban Dinamis Sesuai Tipe Soal -->
+                    <div id="answer-area" class="mb-6">
+                        <!-- Diisi JS -->
+                    </div>
+
+                    <!-- Respon / Umpan Balik Langsung Setelah Cek Jawaban -->
+                    <div id="feedback-box" class="hidden p-4 rounded-2xl mb-6 border text-sm leading-relaxed animate-pop">
+                        <!-- Diisi JS -->
+                    </div>
+
+                    <!-- Tombol Aksi -->
+                    <div class="flex justify-between items-center pt-4 border-t border-slate-100">
+                        <div class="text-xs text-slate-500">
+                            Skor Sementara: <strong id="current-score-display" class="text-blue-600 text-sm">0</strong>
+                        </div>
+                        <div class="flex gap-2">
+                            <button id="btn-check-answer" onclick="checkCurrentAnswer()" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition-all">
+                                <i class="fa-solid fa-check-circle mr-1.5"></i> Periksa Jawaban
+                            </button>
+                            <button id="btn-next-question" onclick="nextQuestion()" class="hidden px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all">
+                                Soal Berikutnya <i class="fa-solid fa-arrow-right ml-1.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Layar Hasil Akhir Kuis -->
+                <div id="quiz-result-card" class="hidden bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-sm text-center">
+                    <div class="w-20 h-20 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center text-4xl mx-auto mb-4 shadow-inner">
+                        <i class="fa-solid fa-award"></i>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold uppercase">Evaluasi Selesai</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">Hasil Belajar Kamu</h2>
+                    <p id="res-student-identity" class="text-slate-600 font-medium mt-1"></p>
+
+                    <div class="my-6 p-6 rounded-3xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 max-w-md mx-auto">
+                        <div class="text-xs font-bold uppercase text-slate-500 tracking-wider">Nilai Akhir</div>
+                        <div id="res-final-score" class="text-5xl font-black text-blue-700 my-1">100</div>
+                        <div id="res-predicate" class="inline-block px-3 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold mt-1">Sangat Kompeten</div>
+                        <p id="res-feedback-summary" class="text-xs text-slate-600 mt-3 leading-relaxed"></p>
+                    </div>
+
+                    <div id="sync-status-banner" class="max-w-md mx-auto mb-6 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>Data nilai telah tersimpan ke Cloud & Rekap Spreadsheet!</span>
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-3">
+                        <button onclick="navigateTo('leaderboard')" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm transition-all">
+                            <i class="fa-solid fa-trophy mr-1.5"></i> Lihat Peringkat di Leaderboard
+                        </button>
+                        <button onclick="resetQuizToStart()" class="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm shadow-sm transition-all">
+                            <i class="fa-solid fa-rotate-right mr-1.5"></i> Ulangi MPI / Latihan
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- SECTION 6: LEADERBOARD & REKAP SPREADSHEET -->
+        <!-- ========================================== -->
+        <section id="sec-leaderboard" class="page-section hidden animate-fade-in">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+                    <div>
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold mb-1">
+                            <i class="fa-solid fa-trophy"></i> Papan Peringkat Real-Time Lintas Perangkat
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Leaderboard & Rekap Nilai Siswa</h2>
+                        <p class="text-slate-600 text-sm mt-1">Semua hasil pengerjaan siswa dari berbagai perangkat otomatis terekam dan tersinkronisasi aman.</p>
+                    </div>
+
+                    <!-- Tombol Ekspor Spreadsheet -->
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="exportToCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-2 transition-all">
+                            <i class="fa-solid fa-file-csv text-base"></i> Unduh Rekap Spreadsheet (.CSV)
+                        </button>
+                        <button onclick="toggleSheetModal(true)" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm flex items-center gap-2 transition-all">
+                            <i class="fa-solid fa-gear"></i> Sinkron Google Sheets
+                        </button>
+                        <button onclick="resetQuizToStart(); navigateTo('kuis')" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm flex items-center gap-2 transition-all">
+                            <i class="fa-solid fa-rotate-left"></i> Ulangi Kuis
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filter Kelas -->
+                <div class="my-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs font-bold text-slate-600">Filter Kelas:</label>
+                        <select id="filter-lb-class" onchange="renderLeaderboard()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-slate-50">
+                            <option value="ALL">Semua Kelas</option>
+                            <option value="X.1">X.1</option>
+                            <option value="X.2">X.2</option>
+                            <option value="X.3">X.3</option>
+                            <option value="X.4">X.4</option>
+                            <option value="X.5">X.5</option>
+                            <option value="X.6">X.6</option>
+                            <option value="X.7">X.7</option>
+                            <option value="X.8">X.8</option>
+                            <option value="X.9">X.9</option>
+                            <option value="X.10">X.10</option>
+                        </select>
+                    </div>
+                    <div class="text-xs text-slate-500">
+                        Total Peserta Tercatat: <strong id="total-participants" class="text-slate-900">0</strong> Siswa
+                    </div>
+                </div>
+
+                <!-- Tabel Leaderboard -->
+                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-600">
+                                <th class="py-3.5 px-4 text-center w-16">Peringkat</th>
+                                <th class="py-3.5 px-4">Nama Siswa</th>
+                                <th class="py-3.5 px-4">Kelas</th>
+                                <th class="py-3.5 px-4 text-center">Skor</th>
+                                <th class="py-3.5 px-4">Predikat</th>
+                                <th class="py-3.5 px-4">Waktu Selesai</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-tbody" class="divide-y divide-slate-100 text-sm">
+                            <tr>
+                                <td colspan="6" class="py-8 text-center text-slate-400">Memuat data peringkat dari server...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- SECTION 7: TIM PENGEMBANG                  -->
+        <!-- ========================================== -->
+        <section id="sec-pengembang" class="page-section hidden animate-fade-in">
+            <div class="max-w-3xl mx-auto">
+                <div class="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-sm text-center">
+                    <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-wider">Profil Penyusun MPI</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2 mb-6">Tim Pengembang Media Pembelajaran</h2>
+
+                    <div class="bg-gradient-to-br from-slate-50 to-blue-50/50 border border-slate-200 rounded-3xl p-6 sm:p-8 max-w-xl mx-auto shadow-sm">
+                        <div class="w-24 h-24 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center text-4xl font-bold mx-auto mb-4 shadow-lg border-4 border-white">
+                            <i class="fa-solid fa-chalkboard-user"></i>
+                        </div>
+                        <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Hana Ariesna, S.Kom, M.T.I</h3>
+                        <p class="text-blue-600 font-bold text-sm mt-1">Guru Mata Pelajaran Informatika</p>
+                        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-semibold mt-3 shadow-sm">
+                            <i class="fa-solid fa-school text-blue-600"></i> SMA Negeri 2 Kotabumi
+                        </div>
+
+                        <p class="text-slate-600 text-sm leading-relaxed mt-5">
+                            Media Pembelajaran Interaktif (MPI) ini dikembangkan untuk mendukung pembelajaran berdiferensiasi dan berpikir komputasional pada Kurikulum Merdeka jenjang SMA Kelas X, agar peserta didik mampu memahami konsep abstrak struktur data melalui visualisasi dan studi kasus nyata.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-500">
+            <div>
+                &copy; 2026 <strong>Hana Ariesna, S.Kom, M.T.I</strong> — SMA N 2 Kotabumi. Hak Cipta Dilindungi.
+            </div>
+            <div>
+                MPI Informatika Kelas X • Berpikir Komputasional (Struktur Data)
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- SCRIPT LOGIKA APLIKASI & INTEGRASI CLOUD FIRESTORE (REALTIME)         -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // URL Web App Google Apps Script: ganti setelah Ibu menerbitkan Apps Script.
+        // Semua perangkat siswa akan memakai URL yang sama dari file MPI yang dipublikasikan.
+        window.GOOGLE_SHEETS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxhjrSMHtueSXbZA4jitzxrPS79W48LRBOd-X_u3c2IOhWSGpJ5HkXW3lAZvTHXYV-j/exec';
+
+        // Konfigurasi Firebase dari environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'mpi-struktur-data-sman2ktb';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        window.leaderboardData = [];
+
+        async function initCloudStorage() {
+            try {
+                if (typeof __firebase_config !== 'undefined') {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    onAuthStateChanged(auth, (user) => {
+                        currentUser = user;
+                        if (user) {
+                            listenToLeaderboard();
+                        }
+                    });
+                } else {
+                    // Fallback simulasi jika dijalankan di luar environment cloud
+                    window.leaderboardData = [];
+                    if (typeof window.renderLeaderboard === 'function') window.renderLeaderboard();
+                }
+            } catch (error) {
+                console.error("Gagal inisialisasi Cloud:", error);
+            }
+        }
+
+        // Mendengarkan perubahan data Leaderboard secara Real-Time (RULE 1 & 2)
+        function listenToLeaderboard() {
+            if (!db || !currentUser) return;
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'rekap_nilai_siswa');
+            onSnapshot(colRef, (snapshot) => {
+                const items = [];
+                snapshot.forEach((doc) => {
+                    items.push({ id: doc.id, ...doc.data() });
+                });
+                // Urutkan berdasarkan skor tertinggi di memori JS (RULE 2)
+                items.sort((a, b) => (b.skor - a.skor) || (b.timestamp - a.timestamp));
+                window.leaderboardData = items;
+                if (typeof window.renderLeaderboard === 'function') {
+                    window.renderLeaderboard();
+                }
+            }, (error) => {
+                console.error("Error membaca leaderboard:", error);
+            });
+        }
+
+        // Menyimpan nilai ke Google Sheets sebagai penyimpanan terpusat.
+        // Firestore tetap dapat dipakai bila konfigurasi Firebase tersedia.
+        window.saveStudentScoreToCloud = async function(record) {
+            let firestoreSaved = false;
+            if (db && currentUser) {
+                try {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'rekap_nilai_siswa');
+                    await addDoc(colRef, record);
+                    firestoreSaved = true;
+                } catch (err) {
+                    console.error("Gagal menyimpan ke Firestore:", err);
+                }
+            }
+
+            const gasUrl = window.GOOGLE_SHEETS_WEB_APP_URL || "";
+            if (!gasUrl || gasUrl.includes("TEMPEL_URL_")) {
+                throw new Error("URL Google Apps Script belum dipasang pada file MPI.");
+            }
+
+            // text/plain menghindari preflight OPTIONS pada Apps Script.
+            // Respons no-cors tidak dapat dibaca browser; status jaringan tetap ditangani.
+            await fetch(gasUrl, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(record)
+            });
+
+            if (!firestoreSaved) {
+                window.leaderboardData.unshift(record);
+                window.leaderboardData.sort((a, b) => (b.skor - a.skor) || (b.timestamp - a.timestamp));
+                if (typeof window.renderLeaderboard === "function") window.renderLeaderboard();
+            }
+            return true;
+        };
+
+        initCloudStorage();
+    </script>
+
+    <!-- ===================================================================== -->
+    <!-- SCRIPT INTERAKSI UI, MATERI, LAB MAYA, DAN EVALUASI 10 SOAL           -->
+    <!-- ===================================================================== -->
+    <script>
+        // --- 1. SISTEM NOTIFIKASI TOAST (PENGGANTI ALERT) ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-800 text-white border-slate-700',
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                warning: 'bg-amber-500 text-white border-amber-400',
+                error: 'bg-rose-600 text-white border-rose-500'
+            };
+            const icons = {
+                info: 'fa-circle-info',
+                success: 'fa-circle-check',
+                warning: 'fa-triangle-exclamation',
+                error: 'fa-circle-xmark'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl border text-sm font-medium animate-pop ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type]} text-base"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // --- 2. NAVIGASI HALAMAN ---
+        function navigateTo(pageId) {
+            document.querySelectorAll('.page-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(`sec-${pageId}`);
+            if (target) target.classList.remove('hidden');
+
+            // Update styling tombol navigasi desktop
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.nav === pageId) {
+                    btn.className = 'nav-btn px-3 py-2 rounded-xl text-sm font-semibold transition-all bg-blue-50 text-blue-700';
+                } else {
+                    btn.className = 'nav-btn px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all';
+                }
+            });
+
+            // Update styling tombol navigasi mobile
+            document.querySelectorAll('.nav-btn-mob').forEach(btn => {
+                if (btn.dataset.nav === pageId) {
+                    btn.className = 'nav-btn-mob w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold bg-blue-50 text-blue-700 block';
+                } else {
+                    btn.className = 'nav-btn-mob w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 block';
+                }
+            });
+
+            if (pageId === 'leaderboard') {
+                renderLeaderboard();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        // --- 3. DATA & RENDER MATERI STRUKTUR DATA ---
+        const materiDatabase = {
+            array: {
+                title: "1. Array (Larik)",
+                badge: "Struktur Data Linear • Berindeks",
+                color: "blue",
+                definisi: "Array adalah struktur data yang menyimpan sekumpulan elemen dengan tipe data yang sama secara berurutan di dalam memori. Setiap elemen memiliki alamat unik yang disebut <strong>Indeks</strong>, yang pada umumnya dimulai dari angka <strong>0</strong>.",
+                karakteristik: [
+                    "Ukuran bersifat tetap (statis) saat dideklarasikan.",
+                    "Akses data sangat cepat (O(1)) karena langsung menuju nomor indeks.",
+                    "Semua elemen harus memiliki tipe data yang homogen (misal: angka semua atau teks semua)."
+                ],
+                studiKasus: {
+                    judul: "Studi Kasus Kontekstual: Daftar Nilai Ulangan Harian Kelas X",
+                    deskripsi: "Bayangkan Ibu Guru menyimpan nilai Informatika 40 siswa dalam variabel bernama <code>nilaiSiswa</code>. Tanpa Array, guru harus membuat 40 variabel berbeda (nilai1, nilai2, dst). Dengan Array, cukup 1 variabel: <code>nilaiSiswa[0]</code> untuk siswa absen pertama, hingga <code>nilaiSiswa[39]</code> untuk siswa absen terakhir.",
+                    contohVisual: `
+                        <div class="flex flex-wrap gap-2 justify-center my-3 font-mono text-xs">
+                            <div class="border-2 border-blue-500 rounded-xl overflow-hidden text-center w-20 bg-white">
+                                <div class="bg-blue-600 text-white py-1 font-bold">Indeks [0]</div>
+                                <div class="py-2.5 font-extrabold text-base text-slate-800">88</div>
+                            </div>
+                            <div class="border-2 border-blue-500 rounded-xl overflow-hidden text-center w-20 bg-white">
+                                <div class="bg-blue-600 text-white py-1 font-bold">Indeks [1]</div>
+                                <div class="py-2.5 font-extrabold text-base text-slate-800">95</div>
+                            </div>
+                            <div class="border-2 border-blue-500 rounded-xl overflow-hidden text-center w-20 bg-white">
+                                <div class="bg-blue-600 text-white py-1 font-bold">Indeks [2]</div>
+                                <div class="py-2.5 font-extrabold text-base text-slate-800">79</div>
+                            </div>
+                            <div class="border-2 border-blue-500 rounded-xl overflow-hidden text-center w-20 bg-white">
+                                <div class="bg-blue-600 text-white py-1 font-bold">Indeks [3]</div>
+                                <div class="py-2.5 font-extrabold text-base text-slate-800">92</div>
+                            </div>
+                        </div>
+                    `
+                },
+                labTarget: "array"
+            },
+            stack: {
+                title: "2. Stack (Tumpukan)",
+                badge: "Prinsip LIFO (Last-In, First-Out)",
+                color: "purple",
+                definisi: "Stack adalah struktur data linear yang bekerja dengan prinsip <strong>LIFO (Last-In, First-Out)</strong>, artinya data yang terakhir kali dimasukkan adalah data yang pertama kali akan dikeluarkan. Penambahan dan penghapusan hanya terjadi pada satu ujung yang disebut <strong>TOP</strong>.",
+                karakteristik: [
+                    "<strong>PUSH:</strong> Operasi menambahkan elemen baru ke posisi paling atas (TOP).",
+                    "<strong>POP:</strong> Operasi mengambil/menghapus elemen dari posisi paling atas (TOP).",
+                    "<strong>PEEK:</strong> Melihat elemen teratas tanpa menghapusnya."
+                ],
+                studiKasus: {
+                    judul: "Studi Kasus Kontekstual: Fitur UNDO (Ctrl+Z) & Tombol Back Browser",
+                    deskripsi: "Saat kamu mengetik tugas makalah di Microsoft Word lalu tidak sengaja menghapus paragraf, kamu menekan tombol <strong>Undo</strong>. Aplikasi akan membatalkan aksi yang <em>paling terakhir</em> kamu lakukan. Begitu juga tumpukan piring di kantin: piring yang paling akhir ditaruh di atas akan diambil pertama kali.",
+                    contohVisual: `
+                        <div class="flex flex-col items-center my-3 font-mono text-xs">
+                            <div class="w-56 border-x-4 border-b-4 border-purple-400 rounded-b-xl p-2 space-y-1.5 bg-white">
+                                <div class="bg-purple-600 text-white py-1.5 px-3 rounded-lg font-bold text-center">TOP → 3. Ketik Kesimpulan</div>
+                                <div class="bg-purple-100 text-purple-900 py-1.5 px-3 rounded-lg text-center">2. Sisipkan Gambar</div>
+                                <div class="bg-purple-100 text-purple-900 py-1.5 px-3 rounded-lg text-center">1. Buat Judul</div>
+                            </div>
+                        </div>
+                    `
+                },
+                labTarget: "stack"
+            },
+            queue: {
+                title: "3. Queue (Antrean)",
+                badge: "Prinsip FIFO (First-In, First-Out)",
+                color: "emerald",
+                definisi: "Queue adalah struktur data linear yang menerapkan prinsip <strong>FIFO (First-In, First-Out)</strong>, artinya elemen yang pertama kali masuk ke dalam antrean akan menjadi elemen pertama yang keluar. Queue memiliki dua ujung: <strong>FRONT</strong> (depan) dan <strong>REAR</strong> (belakang).",
+                karakteristik: [
+                    "<strong>ENQUEUE:</strong> Menambahkan elemen baru ke ujung belakang (REAR).",
+                    "<strong>DEQUEUE:</strong> Menghapus/melayani elemen dari ujung depan (FRONT).",
+                    "Menjamin keadilan urutan pemrosesan data berdasarkan waktu kedatangan."
+                ],
+                studiKasus: {
+                    judul: "Studi Kasus Kontekstual: Antrean Cetak Dokumen (Printer) & Loket Kantin",
+                    deskripsi: "Di ruang komputer sekolah, terdapat 1 unit printer yang digunakan bersama oleh 10 siswa. Jika Budi mengirim perintah cetak lebih dulu daripada Siti, maka dokumen Budi berada di posisi <strong>FRONT</strong> dan dicetak pertama kali, sementara dokumen Siti masuk ke antrean belakang (<strong>REAR</strong>).",
+                    contohVisual: `
+                        <div class="flex items-center justify-center gap-2 my-3 font-mono text-xs overflow-x-auto py-2">
+                            <span class="text-amber-700 font-bold">KELUAR (FRONT) ←</span>
+                            <div class="bg-emerald-600 text-white px-3 py-2 rounded-xl font-bold">1. Dokumen Budi</div>
+                            <div class="bg-emerald-100 text-emerald-900 px-3 py-2 rounded-xl font-semibold">2. Dokumen Siti</div>
+                            <div class="bg-emerald-100 text-emerald-900 px-3 py-2 rounded-xl font-semibold">3. Dokumen Andi</div>
+                            <span class="text-emerald-700 font-bold">← MASUK (REAR)</span>
+                        </div>
+                    `
+                },
+                labTarget: "queue"
+            },
+            graph: {
+                title: "4. Graph (Graf)",
+                badge: "Struktur Data Non-Linear • Jaringan",
+                color: "amber",
+                definisi: "Graph adalah struktur data non-linear yang terdiri dari kumpulan titik yang disebut <strong>Vertex (Simpul)</strong> dan garis penghubung antar titik yang disebut <strong>Edge (Sisi/Busur)</strong>. Graph dapat memiliki bobot (misalnya jarak atau waktu) maupun arah.",
+                karakteristik: [
+                    "Tidak memiliki aturan hierarki atas-bawah (hubungan bisa saling terhubung bebas).",
+                    "Dapat membentuk siklus/jalur melingkar (<em>cyclic</em>).",
+                    "Sangat efektif memodelkan hubungan jaringan kompleks."
+                ],
+                studiKasus: {
+                    judul: "Studi Kasus Kontekstual: Google Maps & Pertemanan Media Sosial",
+                    deskripsi: "Pada aplikasi navigasi seperti Google Maps, setiap persimpangan jalan atau gedung (seperti <strong>SMA N 2 Kotabumi</strong> dan Stasiun) adalah <em>Vertex</em>, sedangkan jalan raya yang menghubungkannya adalah <em>Edge</em> dengan bobot jarak (km). Algoritma Graph mencari rute tercepat menuju sekolah.",
+                    contohVisual: `
+                        <div class="flex items-center justify-center gap-4 my-3 text-xs font-bold">
+                            <span class="px-3 py-2 rounded-full bg-amber-500 text-white">Rumah (A)</span>
+                            <span class="text-slate-400">--- 2 km ---</span>
+                            <span class="px-3 py-2 rounded-full bg-amber-600 text-white">Simpang (B)</span>
+                            <span class="text-slate-400">--- 3 km ---</span>
+                            <span class="px-3 py-2 rounded-full bg-blue-600 text-white">SMAN 2 Kotabumi (C)</span>
+                        </div>
+                    `
+                },
+                labTarget: "graph"
+            },
+            tree: {
+                title: "5. Tree (Pohon)",
+                badge: "Struktur Data Non-Linear • Hierarki",
+                color: "rose",
+                definisi: "Tree adalah struktur data non-linear yang merepresentasikan hubungan <strong>hierarkis (bertingkat)</strong> antar elemen. Tree memiliki satu simpul puncak yang disebut <strong>Root (Akar)</strong>, simpul induk (<strong>Parent</strong>), simpul anak (<strong>Child</strong>), dan simpul paling bawah yang tidak punya anak disebut <strong>Leaf (Daun)</strong>.",
+                karakteristik: [
+                    "Memiliki tepat satu simpul puncak (Root).",
+                    "Tidak memiliki jalur melingkar (<em>acyclic</em>); setiap anak hanya memiliki satu induk.",
+                    "Memudahkan pencarian data terstruktur dan pengelompokan kategori."
+                ],
+                studiKasus: {
+                    judul: "Studi Kasus Kontekstual: Struktur Folder File Explorer & Bagan Organisasi OSIS",
+                    deskripsi: "Ketika kamu membuka Windows Explorer, terdapat drive utama <code>Local Disk (D:)</code> sebagai <strong>Root</strong>. Di dalamnya terdapat folder <code>Tugas_Sekolah</code> (Parent), yang bercabang lagi menjadi folder <code>Informatika</code> dan <code>Biologi</code> (Leaf).",
+                    contohVisual: `
+                        <div class="text-center my-3 font-mono text-xs space-y-2">
+                            <div class="inline-block px-4 py-1.5 rounded-xl bg-rose-600 text-white font-bold">Ketua OSIS (Root)</div>
+                            <div class="text-slate-400">↙ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ↘</div>
+                            <div class="flex justify-center gap-4">
+                                <span class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-900 font-bold">Sekretaris (Child)</span>
+                                <span class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-900 font-bold">Bendahara (Child)</span>
+                            </div>
+                        </div>
+                    `
+                },
+                labTarget: "tree"
+            }
+        };
+
+        function selectMateriTab(key) {
+            document.querySelectorAll('.mat-tab').forEach(tab => {
+                tab.className = 'mat-tab px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-all';
+            });
+            const activeTab = document.getElementById(`tab-mat-${key}`);
+            if (activeTab) {
+                activeTab.className = 'mat-tab px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap bg-blue-600 text-white shadow-sm transition-all';
+            }
+
+            const data = materiDatabase[key];
+            const container = document.getElementById('materi-content-container');
+            container.innerHTML = `
+                <div class="animate-fade-in">
+                    <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold mb-2">${data.badge}</span>
+                    <h3 class="text-2xl font-extrabold text-slate-900 mb-3">${data.title}</h3>
+                    <p class="text-slate-700 text-base leading-relaxed mb-6">${data.definisi}</p>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                            <h4 class="font-bold text-slate-900 mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-list-check text-blue-600"></i> Karakteristik Utama
+                            </h4>
+                            <ul class="space-y-2.5 text-sm text-slate-700">
+                                ${data.karakteristik.map(item => `<li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-emerald-500 mt-1"></i><span>${item}</span></li>`).join('')}
+                            </ul>
+                        </div>
+
+                        <div class="bg-indigo-50/60 p-5 rounded-2xl border border-indigo-100">
+                            <h4 class="font-bold text-indigo-950 mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-lightbulb text-amber-500"></i> ${data.studiKasus.judul}
+                            </h4>
+                            <p class="text-sm text-slate-700 leading-relaxed mb-3">${data.studiKasus.deskripsi}</p>
+                            <div class="bg-white/80 p-3 rounded-xl border border-indigo-100">
+                                ${data.studiKasus.contohVisual}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap justify-between items-center gap-3 pt-4 border-t border-slate-100">
+                        <span class="text-xs text-slate-500">Ingin mencoba mempraktikkannya langsung?</span>
+                        <button onclick="navigateTo('lab'); switchLab('${data.labTarget}')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition-all">
+                            <i class="fa-solid fa-flask mr-1.5"></i> Praktikkan di Lab Maya
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- 4. LOGIKA LAB MAYA INTERAKTIF ---
+        function switchLab(labName) {
+            document.querySelectorAll('.lab-view').forEach(v => v.classList.add('hidden'));
+            document.getElementById(`lab-view-${labName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.lab-selector').forEach(btn => {
+                btn.className = 'lab-selector py-3 px-4 rounded-2xl font-bold text-sm bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition-all text-center';
+            });
+            const activeBtn = document.getElementById(`btn-lab-${labName}`);
+            if (activeBtn) {
+                activeBtn.className = 'lab-selector py-3 px-4 rounded-2xl font-bold text-sm bg-blue-600 text-white shadow-sm transition-all text-center';
+            }
+        }
+
+        // 4A. Lab Array
+        let labArrayData = ["85", "90", "78", "92", "88", "95"];
+        function renderArrayLab(highlightIndex = -1) {
+            const container = document.getElementById('array-visual-container');
+            container.innerHTML = labArrayData.map((val, idx) => `
+                <div class="w-24 rounded-2xl border-2 ${idx === highlightIndex ? 'border-emerald-500 scale-105 shadow-lg bg-emerald-50' : 'border-blue-500 bg-white'} overflow-hidden text-center transition-all duration-300">
+                    <div class="${idx === highlightIndex ? 'bg-emerald-600' : 'bg-blue-600'} text-white text-xs font-bold py-1.5 font-mono">
+                        Indeks [${idx}]
+                    </div>
+                    <div class="py-4 text-xl font-extrabold text-slate-800 font-mono">
+                        ${val}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateArrayLab() {
+            const idx = parseInt(document.getElementById('arr-index-input').value);
+            const val = document.getElementById('arr-val-input').value.trim();
+            if (!val) {
+                showToast("Masukkan nilai data terlebih dahulu!", "warning");
+                return;
+            }
+            labArrayData[idx] = val;
+            renderArrayLab(idx);
+            document.getElementById('array-log').innerText = `Operasi Tulis: nilaiSiswa[${idx}] = "${val}" berhasil diperbarui!`;
+            document.getElementById('arr-val-input').value = "";
+        }
+
+        function accessArrayLab() {
+            const idx = parseInt(document.getElementById('arr-index-input').value);
+            renderArrayLab(idx);
+            document.getElementById('array-log').innerText = `Operasi Baca (O(1)): Mengakses nilaiSiswa[${idx}] -> Hasilnya adalah "${labArrayData[idx]}"`;
+        }
+
+        // 4B. Lab Stack
+        let labStackData = ["Buka Dokumen", "Ketik Judul"];
+        function renderStackLab() {
+            const container = document.getElementById('stack-visual-container');
+            if (labStackData.length === 0) {
+                container.innerHTML = `<div class="text-center text-slate-400 text-xs py-12">Stack Kosong (Underflow jika di-POP)</div>`;
+                return;
+            }
+            container.innerHTML = labStackData.map((item, idx) => {
+                const isTop = idx === labStackData.length - 1;
+                return `
+                    <div class="p-3 rounded-xl font-mono text-xs font-bold text-center animate-pop ${isTop ? 'bg-purple-600 text-white shadow-md ring-2 ring-purple-300' : 'bg-purple-100 text-purple-900'}">
+                        ${isTop ? '<span class="text-[10px] uppercase bg-white/20 px-1.5 py-0.5 rounded mr-1">TOP</span>' : ''} ${item}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function pushStack() {
+            const input = document.getElementById('stack-input');
+            const val = input.value.trim();
+            if (!val) {
+                showToast("Ketik nama aksi/data untuk di-PUSH!", "warning");
+                return;
+            }
+            if (labStackData.length >= 5) {
+                showToast("Stack Penuh (Stack Overflow)! Maksimal 5 tumpukan.", "error");
+                document.getElementById('stack-log').innerText = "Error: Stack Overflow! Kapasitas penuh.";
+                return;
+            }
+            labStackData.push(val);
+            input.value = "";
+            renderStackLab();
+            document.getElementById('stack-log').innerText = `PUSH("${val}") -> Masuk ke posisi TOP.`;
+        }
+
+        function popStack() {
+            if (labStackData.length === 0) {
+                showToast("Stack sudah kosong (Stack Underflow)!", "warning");
+                document.getElementById('stack-log').innerText = "Error: Stack Underflow! Tidak ada data untuk dihapus.";
+                return;
+            }
+            const removed = labStackData.pop();
+            renderStackLab();
+            document.getElementById('stack-log').innerText = `POP() -> Mengeluarkan "${removed}" (Data terakhir masuk keluar pertama).`;
+        }
+
+        function peekStack() {
+            if (labStackData.length === 0) {
+                document.getElementById('stack-log').innerText = "PEEK() -> Stack kosong.";
+                return;
+            }
+            const topItem = labStackData[labStackData.length - 1];
+            document.getElementById('stack-log').innerText = `PEEK() -> Elemen paling atas (TOP) saat ini adalah "${topItem}".`;
+        }
+
+        // 4C. Lab Queue
+        let labQueueData = ["Rina", "Dimas"];
+        function renderQueueLab() {
+            const container = document.getElementById('queue-visual-container');
+            if (labQueueData.length === 0) {
+                container.innerHTML = `<div class="text-slate-400 text-xs mx-auto py-4">Antrean kosong. Belum ada siswa yang mengantre.</div>`;
+                return;
+            }
+            container.innerHTML = labQueueData.map((person, idx) => {
+                const isFront = idx === 0;
+                const isRear = idx === labQueueData.length - 1;
+                return `
+                    <div class="shrink-0 px-4 py-3 rounded-2xl border-2 animate-pop ${isFront ? 'bg-amber-500 text-white border-amber-600 shadow-md' : 'bg-white text-slate-800 border-emerald-400'} text-center min-w-[110px]">
+                        <div class="text-[10px] font-bold uppercase opacity-80">
+                            ${isFront ? 'FRONT (1)' : (isRear ? 'REAR' : `Antrean #${idx + 1}`)}
+                        </div>
+                        <div class="font-bold text-sm mt-0.5"><i class="fa-solid fa-user mr-1"></i>${person}</div>
+                    </div>
+                `;
+            }).join('<i class="fa-solid fa-arrow-left text-slate-400"></i>');
+        }
+
+        function enqueueLab() {
+            const input = document.getElementById('queue-input');
+            const name = input.value.trim();
+            if (!name) {
+                showToast("Masukkan nama siswa untuk masuk antrean!", "warning");
+                return;
+            }
+            if (labQueueData.length >= 6) {
+                showToast("Antrean penuh (Maksimal 6 siswa)!", "error");
+                return;
+            }
+            labQueueData.push(name);
+            input.value = "";
+            renderQueueLab();
+            document.getElementById('queue-log').innerText = `ENQUEUE("${name}") -> Masuk di ujung belakang (REAR).`;
+        }
+
+        function dequeueLab() {
+            if (labQueueData.length === 0) {
+                showToast("Antrean kosong, tidak ada yang dilayani!", "warning");
+                return;
+            }
+            const served = labQueueData.shift();
+            renderQueueLab();
+            document.getElementById('queue-log').innerText = `DEQUEUE() -> "${served}" (FRONT) selesai dilayani dan keluar dari antrean!`;
+        }
+
+        // 4D. Lab Graph (Dijkstra Shortest Path)
+        const graphAdj = {
+            A: { B: 3, C: 2 },
+            B: { A: 3, C: 1, D: 4 },
+            C: { A: 2, B: 1, E: 5 },
+            D: { B: 4, F: 2 },
+            E: { C: 5, F: 3 },
+            F: { D: 2, E: 3 }
+        };
+        const nodeNames = {
+            A: "A (SMAN 2)", B: "B (Pasar Dekon)", C: "C (Tugu Payan)",
+            D: "D (Stasiun)", E: "E (Stadion)", F: "F (Perpusda)"
+        };
+        let graphStart = null;
+        let graphEnd = null;
+
+        function selectGraphNode(node) {
+            if (!graphStart || (graphStart && graphEnd)) {
+                resetGraphVisuals();
+                graphStart = node;
+                graphEnd = null;
+                document.getElementById(`node-${node}`).setAttribute('fill', '#10b981');
+                document.getElementById('graph-start-label').innerText = nodeNames[node];
+                document.getElementById('graph-end-label').innerText = "Pilih tujuan...";
+                document.getElementById('graph-result').innerText = `Titik awal ditetapkan di ${nodeNames[node]}. Sekarang klik simpul tujuan!`;
+            } else if (graphStart === node) {
+                showToast("Pilih simpul tujuan yang berbeda dari titik awal!", "warning");
+            } else {
+                graphEnd = node;
+                document.getElementById(`node-${node}`).setAttribute('fill', '#f59e0b');
+                document.getElementById('graph-end-label').innerText = nodeNames[node];
+                calculateShortestPath(graphStart, graphEnd);
+            }
+        }
+
+        function calculateShortestPath(start, end) {
+            // Algoritma Dijkstra sederhana
+            let distances = {};
+            let prev = {};
+            let unvisited = new Set(Object.keys(graphAdj));
+
+            for (let n of unvisited) distances[n] = Infinity;
+            distances[start] = 0;
+
+            while (unvisited.size > 0) {
+                let curr = null;
+                for (let n of unvisited) {
+                    if (curr === null || distances[n] < distances[curr]) curr = n;
+                }
+                if (curr === end) break;
+                unvisited.delete(curr);
+
+                for (let neighbor in graphAdj[curr]) {
+                    let alt = distances[curr] + graphAdj[curr][neighbor];
+                    if (alt < distances[neighbor]) {
+                        distances[neighbor] = alt;
+                        prev[neighbor] = curr;
+                    }
+                }
+            }
+
+            let path = [];
+            let u = end;
+            while (u) {
+                path.unshift(u);
+                u = prev[u];
+            }
+
+            // Highlight edges
+            for (let i = 0; i < path.length - 1; i++) {
+                let edge1 = document.getElementById(`edge-${path[i]}-${path[i+1]}`);
+                let edge2 = document.getElementById(`edge-${path[i+1]}-${path[i]}`);
+                if (edge1) { edge1.setAttribute('stroke', '#38bdf8'); edge1.setAttribute('stroke-width', '6'); }
+                if (edge2) { edge2.setAttribute('stroke', '#38bdf8'); edge2.setAttribute('stroke-width', '6'); }
+            }
+
+            document.getElementById('graph-result').innerHTML = `
+                <strong>Rute Terpendek Ditemukan!</strong><br>
+                Jalur: <span class="font-mono font-bold text-blue-800">${path.join(' → ')}</span><br>
+                Total Jarak: <span class="font-bold text-emerald-700">${distances[end]} km</span>
+            `;
+        }
+
+        function resetGraphVisuals() {
+            ['A','B','C','D','E','F'].forEach(n => {
+                document.getElementById(`node-${n}`).setAttribute('fill', '#2563eb');
+            });
+            document.querySelectorAll('#graph-svg line').forEach(l => {
+                l.setAttribute('stroke', '#475569');
+                l.setAttribute('stroke-width', '4');
+            });
+        }
+
+        function resetGraphLab() {
+            graphStart = null;
+            graphEnd = null;
+            resetGraphVisuals();
+            document.getElementById('graph-start-label').innerText = "Belum dipilih";
+            document.getElementById('graph-end-label').innerText = "Belum dipilih";
+            document.getElementById('graph-result').innerText = "Silakan klik simpul pada peta di samping untuk menghitung rute terpendek!";
+        }
+
+        // 4E. Lab Tree
+        const treeInfo = {
+            Data_D: {
+                title: "Folder: Data (D:)",
+                role: "ROOT (Simpul Akar / Puncak)",
+                desc: "Merupakan simpul paling atas dalam hierarki Tree. Tidak memiliki Parent (induk), tetapi memiliki 2 Child (anak) yaitu folder 'Sekolah' dan 'Pribadi'."
+            },
+            Sekolah: {
+                title: "Folder: Sekolah",
+                role: "INTERNAL NODE (Parent & Child)",
+                desc: "Merupakan Child (anak) dari 'Data (D:)', sekaligus menjadi Parent (induk) bagi folder 'Informatika' dan 'Matematika'."
+            },
+            Pribadi: {
+                title: "Folder: Pribadi",
+                role: "INTERNAL NODE (Parent & Child)",
+                desc: "Merupakan Child (anak) dari 'Data (D:)', sekaligus menjadi Parent (induk) bagi folder 'Foto_Kelas'."
+            },
+            Informatika: {
+                title: "Folder: Informatika",
+                role: "LEAF (Simpul Daun)",
+                desc: "Merupakan simpul paling ujung bawah yang tidak memiliki cabang anak (Child) lagi. Parent-nya adalah folder 'Sekolah'."
+            },
+            Matematika: {
+                title: "Folder: Matematika",
+                role: "LEAF (Simpul Daun)",
+                desc: "Merupakan simpul ujung (Leaf) yang berada satu tingkat (sibling/saudara) dengan folder 'Informatika'."
+            },
+            Foto_Kelas: {
+                title: "Folder: Foto_Kelas",
+                role: "LEAF (Simpul Daun)",
+                desc: "Merupakan simpul ujung (Leaf) yang berada di bawah cabang folder 'Pribadi'."
+            }
+        };
+
+        function inspectTreeNode(key) {
+            const info = treeInfo[key];
+            document.getElementById('tree-node-title').innerText = info.title;
+            document.getElementById('tree-node-desc').innerText = info.desc;
+            const meta = document.getElementById('tree-node-meta');
+            meta.innerText = `Status Hierarki: ${info.role}`;
+            meta.classList.remove('hidden');
+        }
+
+        // --- 5. BANK 10 SOAL VARIATIF (5 TIPE SOAL) ---
+        const quizQuestions = [
+            // Soal 1: Pilihan Ganda (1 Pilihan)
+            {
+                id: 1,
+                type: "single",
+                typeLabel: "Pilihan Ganda (1 Jawaban)",
+                question: "Ibu Guru menyimpan daftar nama 36 siswa kelas X.1 ke dalam sebuah struktur data Array bernama <code>siswa</code>. Jika urutan penyimpanan dimulai sesuai standar bahasa pemrograman pada umumnya, nomor indeks berapakah yang digunakan untuk mengakses nama siswa pertama dan siswa terakhir?",
+                options: [
+                    "Indeks 1 dan Indeks 36",
+                    "Indeks 0 dan Indeks 35",
+                    "Indeks 0 dan Indeks 36",
+                    "Indeks 1 dan Indeks 35"
+                ],
+                correct: 1,
+                explanation: "Tepat sekali! Pada struktur data Array, penomoran indeks selalu dimulai dari <strong>0</strong>. Maka untuk 36 elemen, indeks pertamanya adalah <strong>0</strong> dan indeks terakhirnya adalah <strong>35</strong> (n - 1)."
+            },
+            // Soal 2: Pilihan Ganda (1 Pilihan)
+            {
+                id: 2,
+                type: "single",
+                typeLabel: "Pilihan Ganda (1 Jawaban)",
+                question: "Saat mengerjakan laporan praktikum di komputer laboratorium SMA N 2 Kotabumi, Rina melakukan langkah berurutan: (1) Mengetik Judul, (2) Menyisipkan Tabel, (3) Mewarnai Sel, (4) Menghapus Gambar. Jika Rina menekan tombol <strong>Undo</strong> sebanyak 2 kali berturut-turut, aksi manakah yang dibatalkan?",
+                options: [
+                    "Mengetik Judul dan Menyisipkan Tabel",
+                    "Menghapus Gambar dan Mewarnai Sel",
+                    "Menyisipkan Tabel dan Mewarnai Sel",
+                    "Hanya Mengetik Judul"
+                ],
+                correct: 1,
+                explanation: "Benar! Fitur Undo menerapkan prinsip <strong>Stack (LIFO: Last-In, First-Out)</strong>. Aksi yang paling akhir masuk (4. Menghapus Gambar, lalu 3. Mewarnai Sel) akan dikeluarkan/dibatalkan terlebih dahulu."
+            },
+            // Soal 3: Pilihan Ganda Kompleks (Lebih dari 1 Pilihan)
+            {
+                id: 3,
+                type: "multiple",
+                typeLabel: "Pilihan Ganda Kompleks (Pilih Lebih dari 1)",
+                question: "Manakah di antara studi kasus kehidupan sehari-hari berikut yang paling tepat dimodelkan menggunakan struktur data <strong>Queue (Antrean)</strong>? <em>(Pilih semua jawaban yang benar)</em>",
+                options: [
+                    "Antrean dokumen yang dikirim ke satu mesin printer bersama",
+                    "Fitur tombol 'Back' (Kembali) pada peramban web (Browser)",
+                    "Sistem pemanggilan nomor antrean pasien di Puskesmas",
+                    "Struktur direktori/folder di dalam penyimpanan komputer"
+                ],
+                correct: [0, 2],
+                explanation: "Bagus! <strong>Antrean printer</strong> dan <strong>nomor antrean Puskesmas</strong> menggunakan prinsip <strong>FIFO (First-In, First-Out)</strong>. Sedangkan tombol Back menggunakan <em>Stack</em>, dan struktur folder menggunakan <em>Tree</em>."
+            },
+            // Soal 4: Pilihan Ganda Kompleks (Lebih dari 1 Pilihan)
+            {
+                id: 4,
+                type: "multiple",
+                typeLabel: "Pilihan Ganda Kompleks (Pilih Lebih dari 1)",
+                question: "Perhatikan pernyataan mengenai struktur data non-linear berikut. Manakah pernyataan yang <strong>BENAR</strong> mengenai perbedaan antara <strong>Graph</strong> dan <strong>Tree</strong>? <em>(Pilih semua jawaban yang benar)</em>",
+                options: [
+                    "Tree memiliki tepat satu simpul puncak yang disebut Root (Akar)",
+                    "Graph dapat memiliki jalur melingkar (siklus/cyclic), sedangkan Tree tidak boleh memiliki siklus",
+                    "Tree dapat memiliki banyak Root dalam satu struktur pohon yang sama",
+                    "Peta jaringan jalan raya antar kecamatan paling tepat dimodelkan menggunakan Graph"
+                ],
+                correct: [0, 1, 3],
+                explanation: "Hebat! Tree bersifat hierarkis dengan 1 Root dan tidak membentuk siklus tertutup (<em>acyclic</em>), sedangkan Graph bebas menghubungkan antar simpul dan cocok untuk jaringan jalan raya."
+            },
+            // Soal 5: Benar / Salah
+            {
+                id: 5,
+                type: "boolean",
+                typeLabel: "Benar / Salah",
+                question: "Pada struktur data <strong>Stack</strong>, jika kita melakukan operasi <code>PUSH(10)</code>, <code>PUSH(20)</code>, <code>PUSH(30)</code>, lalu melakukan operasi <code>POP()</code> satu kali, maka nilai yang berada pada posisi teratas (<strong>TOP</strong>) saat ini adalah <strong>10</strong>.",
+                options: ["Benar", "Salah"],
+                correct: 1, // Salah (seharusnya 20)
+                explanation: "Jawabannya adalah <strong>Salah</strong>. Setelah PUSH(10), PUSH(20), dan PUSH(30), elemen teratas adalah 30. Ketika dilakukan POP() satu kali, angka 30 keluar sehingga elemen teratas (TOP) saat ini adalah <strong>20</strong>."
+            },
+            // Soal 6: Benar / Salah
+            {
+                id: 6,
+                type: "boolean",
+                typeLabel: "Benar / Salah",
+                question: "Dalam struktur data <strong>Tree</strong>, simpul paling bawah yang tidak memiliki cabang anak (<em>Child</em>) lagi disebut sebagai <strong>Leaf (Daun)</strong>.",
+                options: ["Benar", "Salah"],
+                correct: 0, // Benar
+                explanation: "<strong>Benar!</strong> Simpul pada Tree yang tidak memiliki anak di bawahnya disebut <em>Leaf</em> (daun), sedangkan simpul paling puncak disebut <em>Root</em> (akar)."
+            },
+            // Soal 7: Menjodohkan
+            {
+                id: 7,
+                type: "matching",
+                typeLabel: "Menjodohkan Konsep & Istilah",
+                question: "Pasangkan istilah operasi struktur data di sebelah kiri dengan fungsi yang tepat di sebelah kanan!",
+                pairs: [
+                    { left: "PUSH (Stack)", right: "Menambah data ke posisi paling atas tumpukan" },
+                    { left: "DEQUEUE (Queue)", right: "Melayani/mengeluarkan data dari posisi paling depan" },
+                    { left: "VERTEX (Graph)", right: "Titik atau lokasi pada jaringan peta" },
+                    { left: "ROOT (Tree)", right: "Simpul induk paling atas pada struktur hierarki" }
+                ],
+                explanation: "Semua pasangan tepat! PUSH menambah ke puncak Stack, DEQUEUE mengeluarkan dari depan Queue, Vertex adalah simpul pada Graph, dan Root adalah akar utama pada Tree."
+            },
+            // Soal 8: Menjodohkan
+            {
+                id: 8,
+                type: "matching",
+                typeLabel: "Menjodohkan Studi Kasus",
+                question: "Pasangkan studi kasus kontekstual di sebelah kiri dengan struktur data yang paling efisien di sebelah kanan!",
+                pairs: [
+                    { left: "Menyimpan daftar harga 50 barang minimarket", right: "Array" },
+                    { left: "Tumpukan nampan makan siang di kantin", right: "Stack" },
+                    { left: "Antrean kendaraan di gerbang tol", right: "Queue" },
+                    { left: "Bagan struktur kepengurusan OSIS SMA", right: "Tree" }
+                ],
+                explanation: "Luar biasa! Daftar barang berindeks cocok dengan Array, tumpukan nampan menggunakan Stack (LIFO), gerbang tol menggunakan Queue (FIFO), dan bagan organisasi menggunakan Tree."
+            },
+            // Soal 9: Mengurutkan
+            {
+                id: 9,
+                type: "ordering",
+                typeLabel: "Mengurutkan Langkah (Ordering)",
+                question: "Urutkan tahapan kerja <strong>Queue (Antrean)</strong> di loket pembayaran SPP berikut dari awal hingga selesai secara kronologis!",
+                items: [
+                    "Siswa datang dan mendaftar di ujung belakang antrean (ENQUEUE)",
+                    "Siswa menunggu giliran sesuai urutan kedatangan di dalam antrean",
+                    "Siswa tiba di posisi paling depan (FRONT) menghadap petugas",
+                    "Transaksi selesai dan siswa keluar dari antrean (DEQUEUE)"
+                ],
+                explanation: "Urutan proses Queue yang benar selalu dimulai dari masuk di belakang (ENQUEUE), menunggu giliran, mencapai posisi FRONT, dan keluar setelah dilayani (DEQUEUE)."
+            },
+            // Soal 10: Mengurutkan
+            {
+                id: 10,
+                type: "ordering",
+                typeLabel: "Mengurutkan Hierarki Tree",
+                question: "Urutkan komponen struktur data <strong>Tree</strong> berikut mulai dari tingkatan <strong>paling atas (level 0)</strong> hingga tingkatan <strong>paling bawah</strong>!",
+                items: [
+                    "Root (Simpul Akar / Puncak Utama)",
+                    "Branch / Internal Node (Simpul Cabang Induk)",
+                    "Child Node (Simpul Anak di bawah Cabang)",
+                    "Leaf (Simpul Daun paling ujung tanpa anak)"
+                ],
+                explanation: "Sempurna! Hierarki Tree selalu berawal dari puncak tertinggi yaitu <strong>Root</strong>, turun ke cabang (Internal Node/Child), dan berakhir pada ujung terbawah yaitu <strong>Leaf</strong>."
+            }
+        ];
+
+        // State Kuis
+        let currentStudent = { nama: "", kelas: "" };
+        let currentQuestionIdx = 0;
+        let studentScore = 0;
+        let currentOrderList = [];
+
+        function startQuiz(e) {
+            e.preventDefault();
+            const nama = document.getElementById('student-name').value.trim();
+            const kelas = document.getElementById('student-class').value;
+            if (!nama || !kelas) {
+                showToast("Mohon isi nama lengkap dan kelas terlebih dahulu!", "warning");
+                return;
+            }
+            currentStudent = { nama, kelas };
+            currentQuestionIdx = 0;
+            studentScore = 0;
+
+            document.getElementById('quiz-intro-card').classList.add('hidden');
+            document.getElementById('quiz-result-card').classList.add('hidden');
+            document.getElementById('quiz-active-card').classList.remove('hidden');
+            document.getElementById('display-student-info').innerText = `${nama} (${kelas})`;
+            document.getElementById('current-score-display').innerText = "0";
+
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = quizQuestions[currentQuestionIdx];
+            document.getElementById('q-number-badge').innerText = `Soal ${currentQuestionIdx + 1} / ${quizQuestions.length}`;
+            document.getElementById('q-type-badge').innerText = q.typeLabel;
+            document.getElementById('quiz-progress-bar').style.width = `${((currentQuestionIdx + 1) / quizQuestions.length) * 100}%`;
+            document.getElementById('question-text').innerHTML = q.question;
+
+            const feedbackBox = document.getElementById('feedback-box');
+            feedbackBox.classList.add('hidden');
+            document.getElementById('btn-check-answer').classList.remove('hidden');
+            document.getElementById('btn-next-question').classList.add('hidden');
+
+            const area = document.getElementById('answer-area');
+
+            if (q.type === 'single' || q.type === 'boolean') {
+                area.innerHTML = `<div class="space-y-2.5">
+                    ${q.options.map((opt, idx) => `
+                        <label class="flex items-center gap-3 p-4 rounded-2xl border-2 border-slate-200 hover:border-blue-400 cursor-pointer transition-all bg-slate-50/50">
+                            <input type="radio" name="q-radio" value="${idx}" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="text-sm sm:text-base font-medium text-slate-800">${opt}</span>
+                        </label>
+                    `).join('')}
+                </div>`;
+            } 
+            else if (q.type === 'multiple') {
+                area.innerHTML = `<div class="space-y-2.5">
+                    ${q.options.map((opt, idx) => `
+                        <label class="flex items-center gap-3 p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 cursor-pointer transition-all bg-slate-50/50">
+                            <input type="checkbox" name="q-check" value="${idx}" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                            <span class="text-sm sm:text-base font-medium text-slate-800">${opt}</span>
+                        </label>
+                    `).join('')}
+                </div>`;
+            }
+            else if (q.type === 'matching') {
+                // Acak pilihan kanan untuk dropdown
+                const rightOptions = [...q.pairs.map(p => p.right)].sort(() => Math.random() - 0.5);
+                area.innerHTML = `<div class="space-y-3">
+                    ${q.pairs.map((pair, idx) => `
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                            <div class="sm:col-span-5 font-bold text-sm text-slate-800 flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-xs">${idx + 1}</span>
+                                ${pair.left}
+                            </div>
+                            <div class="sm:col-span-1 text-center text-slate-400 hidden sm:block"><i class="fa-solid fa-arrow-right"></i></div>
+                            <div class="sm:col-span-6">
+                                <select id="match-select-${idx}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white font-medium">
+                                    <option value="">-- Pilih Pasangan --</option>
+                                    ${rightOptions.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+                                </select>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>`;
+            }
+            else if (q.type === 'ordering') {
+                // Acak urutan awal
+                currentOrderList = [...q.items].sort(() => Math.random() - 0.5);
+                // Pastikan tidak kebetulan langsung urut sempurna
+                if (JSON.stringify(currentOrderList) === JSON.stringify(q.items)) {
+                    currentOrderList.reverse();
+                }
+                renderOrderingItems();
+            }
+        }
+
+        function renderOrderingItems() {
+            const area = document.getElementById('answer-area');
+            area.innerHTML = `
+                <p class="text-xs text-slate-500 mb-2"><i class="fa-solid fa-arrows-up-down mr-1"></i> Gunakan tombol panah atas/bawah untuk menyusun urutan yang benar:</p>
+                <div class="space-y-2">
+                    ${currentOrderList.map((text, idx) => `
+                        <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                            <div class="flex items-center gap-3">
+                                <span class="w-7 h-7 rounded-xl bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">${idx + 1}</span>
+                                <span class="text-sm font-medium text-slate-800">${text}</span>
+                            </div>
+                            <div class="flex gap-1 shrink-0">
+                                <button type="button" onclick="moveOrderItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-30 text-xs">
+                                    <i class="fa-solid fa-arrow-up"></i>
+                                </button>
+                                <button type="button" onclick="moveOrderItem(${idx}, 1)" ${idx === currentOrderList.length - 1 ? 'disabled' : ''} class="p-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-30 text-xs">
+                                    <i class="fa-solid fa-arrow-down"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        window.moveOrderItem = function(index, direction) {
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= currentOrderList.length) return;
+            const temp = currentOrderList[index];
+            currentOrderList[index] = currentOrderList[newIndex];
+            currentOrderList[newIndex] = temp;
+            renderOrderingItems();
+        };
+
+        function checkCurrentAnswer() {
+            const q = quizQuestions[currentQuestionIdx];
+            let isCorrect = false;
+
+            if (q.type === 'single' || q.type === 'boolean') {
+                const selected = document.querySelector('input[name="q-radio"]:checked');
+                if (!selected) {
+                    showToast("Silakan pilih salah satu jawaban terlebih dahulu!", "warning");
+                    return;
+                }
+                isCorrect = parseInt(selected.value) === q.correct;
+            } 
+            else if (q.type === 'multiple') {
+                const checked = Array.from(document.querySelectorAll('input[name="q-check"]:checked')).map(el => parseInt(el.value));
+                if (checked.length === 0) {
+                    showToast("Pilih minimal satu jawaban!", "warning");
+                    return;
+                }
+                checked.sort();
+                const corr = [...q.correct].sort();
+                isCorrect = JSON.stringify(checked) === JSON.stringify(corr);
+            }
+            else if (q.type === 'matching') {
+                let allFilled = true;
+                let allMatch = true;
+                q.pairs.forEach((pair, idx) => {
+                    const val = document.getElementById(`match-select-${idx}`).value;
+                    if (!val) allFilled = false;
+                    if (val !== pair.right) allMatch = false;
+                });
+                if (!allFilled) {
+                    showToast("Lengkapi semua pasangan terlebih dahulu!", "warning");
+                    return;
+                }
+                isCorrect = allMatch;
+            }
+            else if (q.type === 'ordering') {
+                isCorrect = JSON.stringify(currentOrderList) === JSON.stringify(q.items);
+            }
+
+            // Hitung skor (10 poin per soal, total 100)
+            if (isCorrect) {
+                studentScore += 10;
+                document.getElementById('current-score-display').innerText = studentScore;
+            }
+
+            // Tampilkan Respon / Umpan Balik
+            const feedbackBox = document.getElementById('feedback-box');
+            feedbackBox.classList.remove('hidden');
+            if (isCorrect) {
+                feedbackBox.className = "p-4 rounded-2xl mb-6 border bg-emerald-50 border-emerald-200 text-emerald-900 text-sm leading-relaxed animate-pop";
+                feedbackBox.innerHTML = `
+                    <div class="font-bold text-emerald-700 flex items-center gap-2 mb-1">
+                        <i class="fa-solid fa-circle-check text-lg"></i> Jawaban Kamu Benar! (+10 Poin)
+                    </div>
+                    <p>${q.explanation}</p>
+                `;
+            } else {
+                feedbackBox.className = "p-4 rounded-2xl mb-6 border bg-rose-50 border-rose-200 text-rose-900 text-sm leading-relaxed animate-pop";
+                feedbackBox.innerHTML = `
+                    <div class="font-bold text-rose-700 flex items-center gap-2 mb-1">
+                        <i class="fa-solid fa-circle-xmark text-lg"></i> Kurang Tepat!
+                    </div>
+                    <p>${q.explanation}</p>
+                `;
+            }
+
+            document.getElementById('btn-check-answer').classList.add('hidden');
+            const nextBtn = document.getElementById('btn-next-question');
+            nextBtn.classList.remove('hidden');
+            nextBtn.innerHTML = currentQuestionIdx === quizQuestions.length - 1 
+                ? `Lihat Hasil Akhir <i class="fa-solid fa-flag-checkered ml-1.5"></i>` 
+                : `Soal Berikutnya <i class="fa-solid fa-arrow-right ml-1.5"></i>`;
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIdx < quizQuestions.length - 1) {
+                currentQuestionIdx++;
+                renderQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        async function finishQuiz() {
+            document.getElementById('quiz-active-card').classList.add('hidden');
+            document.getElementById('quiz-result-card').classList.remove('hidden');
+
+            let predikat = "Perlu Bimbingan";
+            let summary = "Tetap semangat! Silakan pelajari kembali materi dan coba simulasi di Lab Maya sebelum mengulang kuis.";
+            if (studentScore >= 90) {
+                predikat = "Sangat Kompeten (Istimewa)";
+                summary = "Luar biasa! Kamu telah menguasai konsep dan penerapan struktur data Array, Stack, Queue, Graph, dan Tree dengan sangat baik.";
+            } else if (studentScore >= 75) {
+                predikat = "Kompeten (Baik)";
+                summary = "Bagus sekali! Pemahamanmu sudah melampaui kriteria ketuntasan. Kamu bisa mengulang untuk meraih skor sempurna 100.";
+            } else if (studentScore >= 60) {
+                predikat = "Cukup Kompeten";
+                summary = "Cukup baik, namun beberapa konsep masih perlu diperkuat melalui Lab Maya.";
+            }
+
+            document.getElementById('res-student-identity').innerText = `${currentStudent.nama} — Kelas ${currentStudent.kelas}`;
+            document.getElementById('res-final-score').innerText = studentScore;
+            document.getElementById('res-predicate').innerText = predikat;
+            document.getElementById('res-feedback-summary').innerText = summary;
+
+            const now = new Date();
+            const formattedTime = now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+            const record = {
+                nama: currentStudent.nama,
+                kelas: currentStudent.kelas,
+                skor: studentScore,
+                predikat: predikat,
+                waktu: formattedTime,
+                timestamp: Date.now()
+            };
+
+            try {
+                await window.saveStudentScoreToCloud(record);
+                showToast("Permintaan pengiriman telah dikirim. Guru perlu memastikan baris baru muncul di Google Sheets.", "success");
+            } catch (error) {
+                console.error("Gagal mengirim hasil kuis:", error);
+                showToast("Nilai belum dapat dikirim. Periksa koneksi internet atau hubungi guru.", "error");
+            }
+        }
+
+        function resetQuizToStart() {
+            document.getElementById('quiz-result-card').classList.add('hidden');
+            document.getElementById('quiz-active-card').classList.add('hidden');
+            document.getElementById('quiz-intro-card').classList.remove('hidden');
+        }
+
+        // --- 6. LEADERBOARD & EKSPOR SPREADSHEET (CSV / GOOGLE SHEETS) ---
+        window.renderLeaderboard = function() {
+            const tbody = document.getElementById('leaderboard-tbody');
+            const filterClass = document.getElementById('filter-lb-class').value;
+            let data = window.leaderboardData || [];
+
+            if (filterClass !== 'ALL') {
+                data = data.filter(item => item.kelas === filterClass);
+            }
+
+            document.getElementById('total-participants').innerText = data.length;
+
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">Belum ada data nilai siswa untuk kategori ini. Jadilah yang pertama!</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = data.map((row, idx) => {
+                let rankBadge = `<span class="font-bold text-slate-600">#${idx + 1}</span>`;
+                if (idx === 0) rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-400 text-white font-bold shadow-sm"><i class="fa-solid fa-crown text-xs"></i></span>`;
+                if (idx === 1) rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-300 text-slate-800 font-bold">2</span>`;
+                if (idx === 2) rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-700/80 text-white font-bold">3</span>`;
+
+                return `
+                    <tr class="hover:bg-blue-50/40 transition-colors">
+                        <td class="py-3.5 px-4 text-center">${rankBadge}</td>
+                        <td class="py-3.5 px-4 font-bold text-slate-900">${row.nama}</td>
+                        <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs">${row.kelas}</span></td>
+                        <td class="py-3.5 px-4 text-center"><span class="font-extrabold text-blue-700 text-base">${row.skor}</span></td>
+                        <td class="py-3.5 px-4 text-xs font-semibold text-slate-600">${row.predikat}</td>
+                        <td class="py-3.5 px-4 text-xs text-slate-500 font-mono">${row.waktu || '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        function exportToCSV() {
+            const data = window.leaderboardData || [];
+            if (data.length === 0) {
+                showToast("Belum ada data siswa untuk diunduh!", "warning");
+                return;
+            }
+            let csvContent = "Peringkat,Nama Lengkap Siswa,Kelas,Skor Akhir,Predikat,Waktu Pengerjaan\n";
+            data.forEach((row, index) => {
+                const cleanName = `"${row.nama.replace(/"/g, '""')}"`;
+                const cleanPred = `"${row.predikat}"`;
+                csvContent += `${index + 1},${cleanName},${row.kelas},${row.skor},${cleanPred},"${row.waktu || ''}"\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `Rekap_Nilai_Struktur_Data_SMAN2Kotabumi.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("File Spreadsheet (.CSV) berhasil diunduh!", "success");
+        }
+
+        function toggleSheetModal(show) {
+            const modal = document.getElementById('sheet-modal');
+            if (show) modal.classList.remove('hidden');
+            else modal.classList.add('hidden');
+        }
+
+
+        // Inisialisasi Tampilan Awal saat Halaman Dimuat
+        window.onload = function() {
+            selectMateriTab('array');
+            renderArrayLab();
+            renderStackLab();
+            renderQueueLab();
+        };
+    </script>
+</body>
+</html>
